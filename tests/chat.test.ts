@@ -44,20 +44,36 @@ describe("chat server", () => {
 
     expect(clients.size).toBe(2);
 
-    const receivedByB: Promise<string> = new Promise<string>(
-      (resolve: (value: string) => void): void => {
-        clientB.once("message", (data: RawData): void => {
-          resolve(data.toString("utf-8"));
-        });
-      },
-    );
+    const receivedByB = new Promise<string>((resolve): void => {
+      clientB.once("message", (data: RawData): void => {
+        resolve(data.toString("utf-8"));
+      });
+    });
 
-    clientA.send("Salaam from Client A!");
+    clientA.send("Hello from Client A!");
 
     const message: string = await receivedByB;
-    expect(message).toBe("Salaam from Client A!");
+    expect(message).toBe("Hello from Client A!");
 
     clientA.close();
     clientB.close();
+  });
+
+  it("rejects the binary message with close code 1003", async () => {
+    const client = new WebSocket(serverUrl);
+    await new Promise<void>((resolve) => {
+      client.once("open", resolve);
+    });
+
+    const receivedCode = new Promise<number>((resolve) => {
+      client.once("close", (code) => {
+        resolve(code);
+      });
+    });
+
+    client.send(Buffer.from([1]), { binary: true });
+
+    const code: number = await receivedCode;
+    expect(code).toBe(1003);
   });
 });
