@@ -53,16 +53,26 @@ describe("chat server", () => {
 
     expect(clients.size).toBe(2);
 
-    const receivedByB = new Promise<string>((resolve): void => {
-      clientB.once("message", (data: RawData): void => {
-        resolve(data.toString("utf-8"));
+    const message = (client: WebSocket): Promise<string> => {
+      return new Promise<string>((resolve) => {
+        client.once("message", (data: RawData): void => {
+          resolve(data.toString("utf-8"));
+        });
       });
-    });
+    };
+
+    const receivedByA = message(clientA);
+    const receivedByB = message(clientB);
 
     clientA.send("Hello from Client A!");
 
-    const message: string = await receivedByB;
-    expect(message).toBe("Hello from Client A!");
+    const [messageToA, messageToB] = await Promise.all([
+      receivedByA,
+      receivedByB,
+    ]);
+
+    expect(messageToA).toBe("Hello from Client A!");
+    expect(messageToB).toBe("Hello from Client A!");
 
     await Promise.all([
       new Promise<void>((resolve) => {
