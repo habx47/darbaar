@@ -1,4 +1,4 @@
-import http, { IncomingMessage, ServerResponse } from "node:http";
+import http, { type IncomingMessage, ServerResponse } from "node:http";
 import type { RawData } from "ws";
 import { WebSocketServer, WebSocket } from "ws";
 
@@ -25,7 +25,7 @@ export function createChatServer() {
         return;
       }
 
-      const message = data.toString("utf-8");
+      const message = rawDataToString(data);
 
       for (const client of clients) {
         if (client.readyState === WebSocket.OPEN) {
@@ -40,4 +40,14 @@ export function createChatServer() {
   });
 
   return { server, wss, clients };
+}
+
+function rawDataToString(data: RawData): string {
+  if (Buffer.isBuffer(data)) {
+    return data.toString("utf-8");
+  }
+  if (Array.isArray(data)) {
+    return Buffer.concat(data).toString("utf-8");
+  }
+  return Buffer.from(data).toString("utf-8");
 }
