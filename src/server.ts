@@ -7,6 +7,8 @@ export function createChatServer() {
     (_req: IncomingMessage, res: ServerResponse): void => {
       res
         .writeHead(426, {
+          upgrade: "websocket",
+          connection: "Upgrade",
           "content-type": "text/plain",
         })
         .end("Upgrade Required: Connect using a WebSocket client.");

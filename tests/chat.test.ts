@@ -29,6 +29,15 @@ describe("chat server", () => {
     });
   });
 
+  it("rejects non-ws request", async () => {
+    const httpUrl = serverUrl.replace(/^ws/, "http");
+    const res = await fetch(httpUrl);
+
+    expect(res.status).toBe(426);
+    expect(res.headers.get("upgrade")).toBe("websocket");
+    expect(res.headers.get("connection")?.toLowerCase()).toBe("upgrade");
+  });
+
   it("broadcasts a text message from one client to all the connected clients", async () => {
     const clientA = new WebSocket(serverUrl);
     const clientB = new WebSocket(serverUrl);
@@ -55,8 +64,22 @@ describe("chat server", () => {
     const message: string = await receivedByB;
     expect(message).toBe("Hello from Client A!");
 
-    clientA.close();
-    clientB.close();
+    await Promise.all([
+      new Promise<void>((resolve) => {
+        if (clientA.readyState === WebSocket.CLOSED) {
+          return resolve();
+        }
+        clientA.once("close", () => resolve());
+        clientA.close();
+      }),
+      new Promise<void>((resolve) => {
+        if (clientB.readyState === WebSocket.CLOSED) {
+          return resolve();
+        }
+        clientB.once("close", () => resolve());
+        clientB.close();
+      }),
+    ]);
   });
 
   it("rejects the binary message with close code 1003", async () => {
